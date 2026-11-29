@@ -47,8 +47,8 @@ export class ManpowerController {
   }
 
   @Post('skills')
-  @Roles('DIREKTUR')
-  @ApiOperation({ summary: 'Tambah skill baru (DIREKTUR)' })
+  @Roles('DIREKTUR', 'FINANCE', 'SALES')
+  @ApiOperation({ summary: 'Tambah skill baru (DIREKTUR/FINANCE/SALES)' })
   @ApiCreatedResponse({ description: 'Skill berhasil dibuat.' })
   @ApiUnauthorizedResponse(UnauthorizedResponse)
   @ApiForbiddenResponse(ForbiddenResponse)
@@ -57,8 +57,8 @@ export class ManpowerController {
   }
 
   @Patch('skills/:id')
-  @Roles('DIREKTUR')
-  @ApiOperation({ summary: 'Update data skill (DIREKTUR)' })
+  @Roles('DIREKTUR', 'FINANCE', 'SALES')
+  @ApiOperation({ summary: 'Update data skill (DIREKTUR/FINANCE/SALES)' })
   @ApiOkResponse({ description: 'Skill berhasil diperbarui.' })
   @ApiUnauthorizedResponse(UnauthorizedResponse)
   @ApiForbiddenResponse(ForbiddenResponse)
@@ -68,8 +68,8 @@ export class ManpowerController {
   }
 
   @Delete('skills/:id')
-  @Roles('DIREKTUR')
-  @ApiOperation({ summary: 'Hapus skill (DIREKTUR)' })
+  @Roles('DIREKTUR', 'FINANCE', 'SALES')
+  @ApiOperation({ summary: 'Hapus skill (DIREKTUR/FINANCE/SALES)' })
   @ApiOkResponse({ description: 'Skill berhasil dihapus.' })
   @ApiUnauthorizedResponse(UnauthorizedResponse)
   @ApiForbiddenResponse(ForbiddenResponse)
@@ -89,7 +89,7 @@ export class ManpowerController {
   }
 
   @Post()
-  @Roles('PROJECT_MANAGER', 'FINANCE', 'DIREKTUR')
+  @Roles('PROJECT_MANAGER', 'FINANCE', 'DIREKTUR', 'SALES')
   @ApiOperation({ summary: 'Tambah data manpower baru' })
   @ApiCreatedResponse({ description: 'Manpower berhasil ditambahkan.' })
   @ApiUnauthorizedResponse(UnauthorizedResponse)
@@ -99,7 +99,7 @@ export class ManpowerController {
   }
 
   @Put(':id/skills')
-  @Roles('PROJECT_MANAGER', 'FINANCE', 'DIREKTUR')
+  @Roles('PROJECT_MANAGER', 'FINANCE', 'DIREKTUR', 'SALES')
   @ApiOperation({ summary: 'Set daftar skill untuk manpower' })
   @ApiOkResponse({ description: 'Skill manpower berhasil diset.' })
   @ApiUnauthorizedResponse(UnauthorizedResponse)
@@ -110,7 +110,7 @@ export class ManpowerController {
   }
 
   @Patch(':id')
-  @Roles('PROJECT_MANAGER', 'FINANCE', 'DIREKTUR')
+  @Roles('PROJECT_MANAGER', 'FINANCE', 'DIREKTUR', 'SALES')
   @ApiOperation({ summary: 'Update data manpower' })
   @ApiOkResponse({ description: 'Manpower berhasil diperbarui.' })
   @ApiUnauthorizedResponse(UnauthorizedResponse)
@@ -121,7 +121,7 @@ export class ManpowerController {
   }
 
   @Delete(':id')
-  @Roles('DIREKTUR', 'FINANCE')
+  @Roles('DIREKTUR', 'FINANCE', 'SALES')
   @ApiOperation({ summary: 'Hapus data manpower' })
   @ApiOkResponse({ description: 'Manpower berhasil dihapus.' })
   @ApiUnauthorizedResponse(UnauthorizedResponse)

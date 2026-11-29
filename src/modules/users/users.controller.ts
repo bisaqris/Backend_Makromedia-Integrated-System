@@ -49,7 +49,8 @@ export class UsersController {
   findProductionTeam() { return this.users.findProductionTeam(); }
 
   @Post()
-  @ApiOperation({ summary: 'Buat akun pengguna baru (DIREKTUR only)' })
+  @Roles('DIREKTUR', 'FINANCE', 'SALES')
+  @ApiOperation({ summary: 'Buat akun login pengguna baru (DIREKTUR/FINANCE/SALES)' })
   @ApiCreatedResponse({ description: 'Pengguna berhasil dibuat.' })
   @ApiUnauthorizedResponse(UnauthorizedResponse)
   @ApiForbiddenResponse(ForbiddenResponse)
