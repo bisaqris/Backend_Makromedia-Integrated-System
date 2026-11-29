@@ -240,12 +240,14 @@ model Manpower {
   name             String    @db.VarChar(120)
   position         String?   @db.VarChar(80) // label jabatan (free-text, legacy)
   positionId       String?   @map("position_id") @db.Uuid // referensi master Position
+  role             RoleUser? // peran karyawan (SALES/FINANCE/PROJECT_MANAGER/PRODUKSI; tanpa DIREKTUR)
   email            String?   @db.VarChar(160)
   phone            String?   @db.VarChar(30)
   skill            String?   @db.VarChar(160)
   employmentStatus String?   @map("employment_status") @db.VarChar(30) // FULLTIME/PART_TIME/FREELANCE/INTERNSHIP
   gender           Gender?
   dateOfBirth      DateTime? @map("date_of_birth") @db.Date
+  joinDate         DateTime? @map("join_date") @db.Date // tanggal bergabung
   province         String?   @db.VarChar(120)
   city             String?   @db.VarChar(120)
   subdistrict      String?   @db.VarChar(120) // kecamatan

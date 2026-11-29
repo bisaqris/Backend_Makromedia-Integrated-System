@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 
 const safe = { id: true, name: true, email: true, role: true, isActive: true, createdAt: true };
 const BCRYPT_ROUNDS = 12;
@@ -38,5 +39,12 @@ export class UsersService {
       data: { name: dto.name, email: dto.email, role: dto.role, passwordHash },
       select: safe,
     });
+  }
+
+  /** Update data akun (mis. role dari form edit karyawan, nama, status aktif). */
+  async update(id: string, dto: UpdateUserDto) {
+    const existing = await this.prisma.user.findUnique({ where: { id }, select: { id: true } });
+    if (!existing) throw new NotFoundException('Pengguna tidak ditemukan.');
+    return this.prisma.user.update({ where: { id }, data: dto, select: safe });
   }
 }
