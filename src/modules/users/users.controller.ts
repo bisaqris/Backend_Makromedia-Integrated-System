@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -13,10 +14,12 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import {
   BadRequestResponse,
   ForbiddenResponse,
+  NotFoundResponse,
   UnauthorizedResponse,
 } from '../../common/swagger/api-response.schema';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 
 @ApiTags('users')
 @ApiBearerAuth()
@@ -56,4 +59,15 @@ export class UsersController {
   @ApiForbiddenResponse(ForbiddenResponse)
   @ApiBadRequestResponse(BadRequestResponse)
   create(@Body() dto: CreateUserDto) { return this.users.create(dto); }
+
+  @Patch(':id')
+  @Roles('DIREKTUR', 'FINANCE', 'SALES')
+  @ApiOperation({ summary: 'Update akun pengguna (mis. role dari form edit karyawan)' })
+  @ApiOkResponse({ description: 'Pengguna berhasil diperbarui.' })
+  @ApiUnauthorizedResponse(UnauthorizedResponse)
+  @ApiForbiddenResponse(ForbiddenResponse)
+  @ApiNotFoundResponse(NotFoundResponse)
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateUserDto) {
+    return this.users.update(id, dto);
+  }
 }
