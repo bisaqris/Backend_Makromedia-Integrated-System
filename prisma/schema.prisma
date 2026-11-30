@@ -587,3 +587,21 @@ model InvoiceSetting {
 
   @@map("invoice_settings")
 }
+
+// Pengaturan profil perusahaan (singleton) - identitas penerbit dokumen & rekening bank.
+// Dikelola dari menu Setting (khusus DIREKTUR untuk ubah).
+model CompanySetting {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String?  @db.VarChar(160)
+  email        String?  @db.VarChar(160)
+  phone        String?  @db.VarChar(40)
+  website      String?  @db.VarChar(160)
+  address      String?  @db.Text
+  npwp         String?  @db.VarChar(40)
+  logoUrl      String?  @map("logo_url") @db.Text // logo sebagai data URL base64 / URL
+  bankAccounts Json     @default("[]") @map("bank_accounts")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("company_settings")
+}
