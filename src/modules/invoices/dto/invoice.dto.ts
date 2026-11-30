@@ -20,6 +20,8 @@ export class CreateInvoiceDto {
   @IsOptional() @IsDateString() dueDate?: string;
   @IsOptional() @IsString() paymentInstruction?: string;
   @IsOptional() @IsString() notes?: string;
+  @IsOptional() @IsNumber() @Min(0) downPayment?: number; // DP / pembayaran sebelumnya
+  @IsOptional() @IsString() paymentTermLabel?: string; // label termin (mis. "Termin 1 / DP 50%")
   @IsArray() @ValidateNested({ each: true }) @Type(() => InvoiceItemDto)
   items: InvoiceItemDto[];
 }
@@ -34,6 +36,8 @@ export class UpdateInvoiceDto {
   @IsOptional() @IsDateString() dueDate?: string;
   @IsOptional() @IsString() paymentInstruction?: string;
   @IsOptional() @IsString() notes?: string;
+  @IsOptional() @IsNumber() @Min(0) downPayment?: number;
+  @IsOptional() @IsString() paymentTermLabel?: string;
   // Jika items dikirim, seluruh item diganti (full replace) & amount dihitung ulang.
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => InvoiceItemDto)
   items?: InvoiceItemDto[];

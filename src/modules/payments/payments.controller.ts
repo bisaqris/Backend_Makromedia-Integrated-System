@@ -36,7 +36,7 @@ export class PaymentsController {
   }
 
   @Post()
-  @Roles('FINANCE', 'DIREKTUR')
+  @Roles('SALES', 'FINANCE', 'DIREKTUR')
   @ApiOperation({ summary: 'Catat pembayaran baru untuk suatu proyek' })
   @ApiCreatedResponse({ description: 'Pembayaran berhasil dicatat.' })
   @ApiUnauthorizedResponse(UnauthorizedResponse)

@@ -478,6 +478,8 @@ model Invoice {
   createdById   String        @map("created_by") @db.Uuid
   invoiceNumber String        @unique @map("invoice_number") @db.VarChar(60)
   amount        Decimal       @default(0) @db.Decimal(15, 2)
+  downPayment   Decimal       @default(0) @map("down_payment") @db.Decimal(15, 2) // DP / pembayaran sebelumnya
+  paymentTermLabel String?    @map("payment_term_label") @db.VarChar(120) // label termin (mis. "Termin 1 / DP 50%")
   status        StatusInvoice @default(DRAFT)
   dueDate       DateTime?     @map("due_date") @db.Date
   paymentInstruction String?  @map("payment_instruction")

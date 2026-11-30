@@ -55,7 +55,24 @@ export class QuotationsService {
   }
 
   async findOne(id: string) {
-    const q = await this.prisma.quotation.findUnique({ where: { id }, include: { items: true } });
+    const q = await this.prisma.quotation.findUnique({
+      where: { id },
+      include: {
+        items: true,
+        // Sertakan data klien & perusahaan agar FE tak perlu hit endpoint project untuk preview.
+        project: {
+          select: {
+            id: true, name: true, category: true, venue: true, eventDate: true,
+            client: {
+              select: {
+                name: true, email: true, phone: true, address: true,
+                company: { select: { name: true, email: true, phone: true, website: true, address: true } },
+              },
+            },
+          },
+        },
+      },
+    });
     if (!q) throw new NotFoundException('Quotation tidak ditemukan.');
     return q;
   }

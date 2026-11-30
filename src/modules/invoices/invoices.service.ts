@@ -60,7 +60,22 @@ export class InvoicesService {
   async findOne(id: string) {
     const invoice = await this.prisma.invoice.findUnique({
       where: { id },
-      include: { items: true, quotation: { select: { id: true, quotationNumber: true } } },
+      include: {
+        items: true,
+        quotation: { select: { id: true, quotationNumber: true } },
+        // Sertakan data klien & perusahaan agar FE tak perlu hit endpoint project untuk preview.
+        project: {
+          select: {
+            id: true, name: true, category: true, venue: true, eventDate: true,
+            client: {
+              select: {
+                name: true, email: true, phone: true, address: true,
+                company: { select: { name: true, email: true, phone: true, website: true, address: true } },
+              },
+            },
+          },
+        },
+      },
     });
     if (!invoice) throw new NotFoundException('Invoice tidak ditemukan.');
     return invoice;
@@ -99,6 +114,7 @@ export class InvoicesService {
       dueDate: invoice.dueDate,
       notes: invoice.notes,
       paymentInstruction: invoice.paymentInstruction,
+      paymentTermLabel: invoice.paymentTermLabel,
       quotationNumber: invoice.quotation?.quotationNumber ?? null,
       issuer: buildIssuer(company),
       billTo: buildBillTo(invoice.project.client),
@@ -107,6 +123,9 @@ export class InvoicesService {
       items: mapDocumentItems(invoice.items),
       summary: {
         amount: invoice.amount,
+        downPayment: invoice.downPayment,
+        // Sisa tagihan termin = total - DP/pembayaran sebelumnya.
+        totalDue: new Prisma.Decimal(invoice.amount).sub(invoice.downPayment),
       },
     };
   }
@@ -124,6 +143,8 @@ export class InvoicesService {
         invoiceNumber: dto.invoiceNumber,
         dueDate: dto.dueDate ? new Date(dto.dueDate) : undefined,
         paymentInstruction: dto.paymentInstruction, notes: dto.notes,
+        downPayment: dto.downPayment ?? 0,
+        paymentTermLabel: dto.paymentTermLabel,
         amount, items: { create: items },
       },
       include: { items: true },
@@ -167,6 +188,8 @@ export class InvoicesService {
           ...(dto.dueDate !== undefined && { dueDate: dto.dueDate ? new Date(dto.dueDate) : null }),
           ...(dto.paymentInstruction !== undefined && { paymentInstruction: dto.paymentInstruction }),
           ...(dto.notes !== undefined && { notes: dto.notes }),
+          ...(dto.downPayment !== undefined && { downPayment: dto.downPayment }),
+          ...(dto.paymentTermLabel !== undefined && { paymentTermLabel: dto.paymentTermLabel }),
           amount,
         },
         include: { items: true },
