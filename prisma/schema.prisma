@@ -115,9 +115,11 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
   tokenVersion Int      @default(0) @map("token_version") // dinaikkan saat ganti password (invalidasi token lama)
+  mustChangePassword Boolean @default(false) @map("must_change_password") // akun baru wajib ganti password saat login pertama
 
   // Relations
   position         Position?         @relation(fields: [positionId], references: [id], onDelete: SetNull)
+  manpower         Manpower?
   skills           UserSkill[]
   projectsCreated  Project[]         @relation("ProjectCreatedBy")
   projectsManaged  Project[]         @relation("ProjectManager")
@@ -257,11 +259,13 @@ model Manpower {
   bankAccountNo    String?   @map("bank_account_no") @db.VarChar(40)
   accountHolder    String?   @map("account_holder") @db.VarChar(120) // nama pemilik rekening
   standardRate     Decimal?  @map("standard_rate") @db.Decimal(15, 2)
+  userId           String?   @unique @map("user_id") @db.Uuid // akun login yang tertaut (opsional)
   deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(6) // soft delete
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   positionRef      Position?       @relation(fields: [positionId], references: [id], onDelete: SetNull)
+  user             User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
   skills           ManpowerSkill[]
 
   @@index([positionId], map: "idx_manpower_position")
