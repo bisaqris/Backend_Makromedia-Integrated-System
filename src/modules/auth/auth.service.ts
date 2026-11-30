@@ -18,6 +18,7 @@ const safeUser = {
   email: true,
   role: true,
   isActive: true,
+  mustChangePassword: true,
   avatarUrl: true,
   dateOfBirth: true,
   phone: true,
@@ -118,7 +119,10 @@ export class AuthService {
       accessToken,
       refreshToken: rawRefresh,
       refreshTokenId: created.id,
-      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+      user: {
+        id: user.id, name: user.name, email: user.email, role: user.role,
+        mustChangePassword: user.mustChangePassword,
+      },
     };
   }
 
@@ -240,7 +244,7 @@ export class AuthService {
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: userId },
-        data: { passwordHash, tokenVersion: { increment: 1 } },
+        data: { passwordHash, tokenVersion: { increment: 1 }, mustChangePassword: false },
       }),
       this.prisma.refreshToken.updateMany({
         where: { userId, revokedAt: null },

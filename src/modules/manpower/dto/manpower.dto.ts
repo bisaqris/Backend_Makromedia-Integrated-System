@@ -1,5 +1,5 @@
 import {
-  IsDateString, IsEmail, IsEnum, IsIn, IsNumber, IsOptional, IsString, IsUUID, Min,
+  IsBoolean, IsDateString, IsEmail, IsEnum, IsIn, IsNumber, IsOptional, IsString, IsUUID, Min, MinLength,
 } from 'class-validator';
 import { Gender, RoleUser } from '@prisma/client';
 
@@ -31,4 +31,10 @@ export class UpsertManpowerDto {
   @IsOptional() @IsString() bankAccountNo?: string;
   @IsOptional() @IsString() accountHolder?: string;
   @IsOptional() @IsNumber() @Min(0) standardRate?: number;
+
+  // --- Opsi A: sekalian buat akun login saat tambah karyawan ---
+  // Jika true, BE membuat User tertaut (butuh email + role). Password opsional;
+  // bila kosong, BE generate acak dan dikembalikan sekali di response.
+  @IsOptional() @IsBoolean() createAccount?: boolean;
+  @IsOptional() @IsString() @MinLength(8) password?: string;
 }
