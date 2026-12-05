@@ -84,6 +84,11 @@ enum ProjectLinkType {
   ADDITIONAL  // link tambahan (mis. Google Drive)
 }
 
+enum ManpowerType {
+  INDIVIDUAL // perorangan
+  VENDOR     // vendor/pihak ketiga
+}
+
 // ----------------------------------------------------------------------------
 //  USER & ACCESS
 // ----------------------------------------------------------------------------
@@ -243,6 +248,7 @@ model Manpower {
   position         String?   @db.VarChar(80) // label jabatan (free-text, legacy)
   positionId       String?   @map("position_id") @db.Uuid // referensi master Position
   role             RoleUser? // peran karyawan (SALES/FINANCE/PROJECT_MANAGER/PRODUKSI; tanpa DIREKTUR)
+  type             ManpowerType @default(INDIVIDUAL) // perorangan vs vendor
   email            String?   @db.VarChar(160)
   phone            String?   @db.VarChar(30)
   skill            String?   @db.VarChar(160)
