@@ -17,6 +17,7 @@ export class CreateQuotationDto {
   @IsUUID() projectId: string;
   @IsString() quotationNumber: string;
   @IsOptional() @IsNumber() @Min(0) discountPercent?: number;
+  @IsOptional() @IsNumber() @Min(0) discountAmount?: number; // diskon nominal (Rp)
   @IsOptional() @IsNumber() @Min(0) taxAmount?: number;
   @IsOptional() @IsString() notes?: string;
   @IsArray() @ValidateNested({ each: true }) @Type(() => QuotationItemDto)
@@ -26,6 +27,7 @@ export class CreateQuotationDto {
 export class UpdateQuotationDto {
   @IsOptional() @IsString() quotationNumber?: string;
   @IsOptional() @IsNumber() @Min(0) discountPercent?: number;
+  @IsOptional() @IsNumber() @Min(0) discountAmount?: number;
   @IsOptional() @IsNumber() @Min(0) taxAmount?: number;
   @IsOptional() @IsString() notes?: string;
   // Jika items dikirim, seluruh item diganti (full replace) & total dihitung ulang.

@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 import { ProjectAccessService } from '../../common/services/project-access.service';
 import { assertProjectEditable } from '../../common/services/project-status.util';
+import { periodFactor } from '../../common/documents/period.util';
 import {
   CreateProductionCostDto, UpdateProductionCostDto, RejectCostDto,
 } from './dto/production-cost.dto';
@@ -49,8 +50,12 @@ export class ProductionCostsService {
   async create(dto: CreateProductionCostDto, user: AuthUser) {
     await this.access.assertCanAccess(dto.projectId, user);
     await assertProjectEditable(this.prisma, dto.projectId);
-    // amount dihitung otomatis oleh trigger DB; diset juga di sini untuk konsistensi.
-    const amount = new Prisma.Decimal(dto.unitPrice).mul(dto.quantity ?? 1).mul(dto.frequency ?? 1);
+    // amount dihitung otomatis oleh trigger DB (termasuk faktor periode); diset
+    // juga di sini untuk konsistensi dengan nilai yang akan disimpan.
+    const amount = new Prisma.Decimal(dto.unitPrice)
+      .mul(dto.quantity ?? 1)
+      .mul(dto.frequency ?? 1)
+      .mul(periodFactor(dto.period));
     return this.prisma.productionCost.create({
       data: { ...dto, amount, createdById: user.id },
     });

@@ -8,6 +8,7 @@ import {
 } from '../../common/documents/document-preview';
 import { getSkipTake, createPaginatedResponse } from '../../common/pagination/pagination.helper';
 import { assertProjectEditable } from '../../common/services/project-status.util';
+import { periodFactor } from '../../common/documents/period.util';
 import { CreateInvoiceDto, UpdateInvoiceDto } from './dto/invoice.dto';
 import { QueryInvoiceDto } from './dto/query-invoice.dto';
 
@@ -115,6 +116,8 @@ export class InvoicesService {
       notes: invoice.notes,
       paymentInstruction: invoice.paymentInstruction,
       paymentTermLabel: invoice.paymentTermLabel,
+      // T&C per-invoice bila ada; jika kosong, FE memakai pengaturan invoice global.
+      termsOfCondition: invoice.termsOfCondition,
       quotationNumber: invoice.quotation?.quotationNumber ?? null,
       issuer: buildIssuer(company),
       billTo: buildBillTo(invoice.project.client),
@@ -122,7 +125,11 @@ export class InvoicesService {
       preparedBy: invoice.createdBy,
       items: mapDocumentItems(invoice.items),
       summary: {
-        amount: invoice.amount,
+        subtotal: invoice.subtotal,
+        discountAmount: invoice.discountAmount,
+        taxPercent: invoice.taxPercent,
+        taxAmount: invoice.taxAmount,
+        amount: invoice.amount, // total = subtotal - diskon + PPh
         downPayment: invoice.downPayment,
         // Sisa tagihan termin = total - DP/pembayaran sebelumnya.
         totalDue: new Prisma.Decimal(invoice.amount).sub(invoice.downPayment),
@@ -130,13 +137,34 @@ export class InvoicesService {
     };
   }
 
+  /**
+   * Hitung ringkasan nominal invoice:
+   *   amount (total) = subtotal - diskon nominal + PPh.
+   * PPh: pakai taxAmount bila diberikan; selain itu dihitung dari taxPercent atas
+   * DPP (subtotal - diskon). Bila taxAmount=undefined dan percent=undefined, 0.
+   */
+  private computeTotals(
+    subtotal: Prisma.Decimal,
+    src: { discountAmount?: number; taxPercent?: number; taxAmount?: number },
+  ) {
+    const discountAmount = new Prisma.Decimal(src.discountAmount ?? 0);
+    const taxPercent = new Prisma.Decimal(src.taxPercent ?? 0);
+    const base = subtotal.sub(discountAmount);
+    const taxAmount = src.taxAmount != null
+      ? new Prisma.Decimal(src.taxAmount)
+      : base.mul(taxPercent.div(100));
+    const amount = base.add(taxAmount);
+    return { discountAmount, taxPercent, taxAmount, amount };
+  }
+
   async create(dto: CreateInvoiceDto, user: AuthUser) {
     await assertProjectEditable(this.prisma, dto.projectId);
     const items = dto.items.map((i) => ({
       ...i, frequency: i.frequency ?? 1,
-      subTotal: new Prisma.Decimal(i.unitPrice).mul(i.quantity).mul(i.frequency ?? 1),
+      subTotal: new Prisma.Decimal(i.unitPrice).mul(i.quantity).mul(i.frequency ?? 1).mul(periodFactor(i.period)),
     }));
-    const amount = items.reduce((sum, i) => sum.add(i.subTotal), new Prisma.Decimal(0));
+    const subtotal = items.reduce((sum, i) => sum.add(i.subTotal), new Prisma.Decimal(0));
+    const { discountAmount, taxPercent, taxAmount, amount } = this.computeTotals(subtotal, dto);
     return this.prisma.invoice.create({
       data: {
         projectId: dto.projectId, quotationId: dto.quotationId, createdById: user.id,
@@ -145,7 +173,9 @@ export class InvoicesService {
         paymentInstruction: dto.paymentInstruction, notes: dto.notes,
         downPayment: dto.downPayment ?? 0,
         paymentTermLabel: dto.paymentTermLabel,
-        amount, items: { create: items },
+        termsOfCondition: dto.termsOfCondition ?? [],
+        subtotal, discountAmount, taxPercent, taxAmount, amount,
+        items: { create: items },
       },
       include: { items: true },
     });
@@ -170,11 +200,20 @@ export class InvoicesService {
       quantity: i.quantity,
       frequency: i.frequency ?? 1,
       period: i.period,
-      subTotal: new Prisma.Decimal(i.unitPrice).mul(i.quantity).mul(i.frequency ?? 1),
+      subTotal: new Prisma.Decimal(i.unitPrice).mul(i.quantity).mul(i.frequency ?? 1).mul(periodFactor(i.period)),
     }));
-    const amount = newItems
+    // Subtotal: dari item baru; jika tidak, pakai subtotal tersimpan (fallback ke
+    // amount untuk invoice lama yang subtotal-nya belum terisi).
+    const subtotal = newItems
       ? newItems.reduce((sum, i) => sum.add(i.subTotal), new Prisma.Decimal(0))
-      : new Prisma.Decimal(inv.amount);
+      : (Number(inv.subtotal) > 0 ? new Prisma.Decimal(inv.subtotal) : new Prisma.Decimal(inv.amount));
+
+    // Nilai efektif diskon/pajak (payload baru atau nilai tersimpan).
+    const { discountAmount, taxPercent, taxAmount, amount } = this.computeTotals(subtotal, {
+      discountAmount: dto.discountAmount ?? Number(inv.discountAmount),
+      taxPercent: dto.taxPercent ?? Number(inv.taxPercent),
+      taxAmount: dto.taxAmount ?? (dto.taxPercent != null ? undefined : Number(inv.taxAmount)),
+    });
 
     return this.prisma.$transaction(async (tx) => {
       if (newItems) {
@@ -190,7 +229,8 @@ export class InvoicesService {
           ...(dto.notes !== undefined && { notes: dto.notes }),
           ...(dto.downPayment !== undefined && { downPayment: dto.downPayment }),
           ...(dto.paymentTermLabel !== undefined && { paymentTermLabel: dto.paymentTermLabel }),
-          amount,
+          ...(dto.termsOfCondition !== undefined && { termsOfCondition: dto.termsOfCondition }),
+          subtotal, discountAmount, taxPercent, taxAmount, amount,
         },
         include: { items: true },
       });

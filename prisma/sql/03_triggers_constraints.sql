@@ -43,7 +43,11 @@ CREATE TRIGGER before_update_project
 CREATE OR REPLACE FUNCTION trg_calc_item_subtotal()
 RETURNS TRIGGER AS $$
 BEGIN
-    NEW.sub_total = NEW.unit_price * NEW.quantity * NEW.frequency;
+    -- Periode bisa diisi angka (mis. jumlah hari) dan ikut dikalikan ke total.
+    -- Jika kosong/bukan angka/<=0, faktor = 1.
+    NEW.sub_total = NEW.unit_price * NEW.quantity * NEW.frequency *
+        CASE WHEN NEW.period ~ '^[0-9]+(\.[0-9]+)?$' AND NEW.period::numeric > 0
+             THEN NEW.period::numeric ELSE 1 END;
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
@@ -62,7 +66,10 @@ CREATE TRIGGER before_write_invoice_item
 CREATE OR REPLACE FUNCTION trg_calc_cost_amount()
 RETURNS TRIGGER AS $$
 BEGIN
-    NEW.amount = NEW.unit_price * NEW.quantity * NEW.frequency;
+    -- Periode numerik (mis. jumlah hari) ikut dikalikan; kosong/bukan angka = 1.
+    NEW.amount = NEW.unit_price * NEW.quantity * NEW.frequency *
+        CASE WHEN NEW.period ~ '^[0-9]+(\.[0-9]+)?$' AND NEW.period::numeric > 0
+             THEN NEW.period::numeric ELSE 1 END;
     NEW.updated_at = NOW();
     RETURN NEW;
 END;

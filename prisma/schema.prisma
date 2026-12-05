@@ -443,6 +443,7 @@ model Quotation {
   quotationNumber String          @unique @map("quotation_number") @db.VarChar(60)
   subtotal        Decimal         @default(0) @db.Decimal(15, 2)
   discountPercent Decimal         @default(0) @map("discount_percent") @db.Decimal(5, 2)
+  discountAmount  Decimal         @default(0) @map("discount_amount") @db.Decimal(15, 2) // diskon nominal (Rp)
   taxAmount       Decimal         @default(0) @map("tax_amount") @db.Decimal(15, 2)
   totalValue      Decimal         @default(0) @map("total_value") @db.Decimal(15, 2)
   status          StatusQuotation @default(DRAFT)
@@ -487,9 +488,14 @@ model Invoice {
   quotationId   String?       @map("quotation_id") @db.Uuid
   createdById   String        @map("created_by") @db.Uuid
   invoiceNumber String        @unique @map("invoice_number") @db.VarChar(60)
-  amount        Decimal       @default(0) @db.Decimal(15, 2)
+  subtotal      Decimal       @default(0) @db.Decimal(15, 2) // jumlah item sebelum diskon/pajak
+  discountAmount Decimal      @default(0) @map("discount_amount") @db.Decimal(15, 2) // diskon nominal (Rp)
+  taxPercent    Decimal       @default(0) @map("tax_percent") @db.Decimal(5, 2) // PPh persen (per-invoice)
+  taxAmount     Decimal       @default(0) @map("tax_amount") @db.Decimal(15, 2) // PPh nominal
+  amount        Decimal       @default(0) @db.Decimal(15, 2) // total akhir = subtotal - diskon + pajak
   downPayment   Decimal       @default(0) @map("down_payment") @db.Decimal(15, 2) // DP / pembayaran sebelumnya
   paymentTermLabel String?    @map("payment_term_label") @db.VarChar(120) // label termin (mis. "Termin 1 / DP 50%")
+  termsOfCondition String[]   @map("terms_of_condition") // syarat & ketentuan per-invoice (override global)
   status        StatusInvoice @default(DRAFT)
   dueDate       DateTime?     @map("due_date") @db.Date
   paymentInstruction String?  @map("payment_instruction")
