@@ -12,10 +12,21 @@ export class ProjectsService {
   constructor(private prisma: PrismaService) {}
 
   async findAll(query: QueryProjectDto, user: AuthUser) {
+    // Filter per bulan/tahun terhadap field tanggal pilihan (default eventDate).
+    const dateField = query.dateField === 'startDate' ? 'startDate' : 'eventDate';
+    const monthRange = this.buildMonthRange(query.year, query.month);
+
     const where: Prisma.ProjectWhereInput = {
       ...(query.search && { name: { contains: query.search, mode: 'insensitive' } }),
       ...(query.category && { category: query.category }),
       ...(query.status && { status: query.status }),
+      ...(monthRange && { [dateField]: monthRange }),
+      ...((query.startFrom || query.startTo) && {
+        startDate: {
+          ...(query.startFrom && { gte: new Date(query.startFrom) }),
+          ...(query.startTo && { lte: new Date(query.startTo) }),
+        },
+      }),
       // RBAC scoping: PM hanya lihat proyek yang ia kelola; Produksi hanya
       // proyek tempat ia menjadi member. Role lain melihat semua.
       ...(user.role === RoleUser.PROJECT_MANAGER && { projectManagerId: user.id }),
@@ -40,7 +51,25 @@ export class ProjectsService {
       take,
     });
 
+    // Sembunyikan nilai kontrak dari PM & Produksi (data finansial).
+    if (this.hideContractValue(user)) {
+      data.forEach((p) => { delete (p as Partial<typeof p>).contractValue; });
+    }
+
     return createPaginatedResponse(data, total, query);
+  }
+
+  /** Rentang [gte, lt) bulan/tahun; hanya tahun -> seluruh tahun. Null bila tak diisi. */
+  private buildMonthRange(year?: number, month?: number): Prisma.DateTimeFilter | undefined {
+    if (!year) return undefined;
+    if (month) {
+      return { gte: new Date(Date.UTC(year, month - 1, 1)), lt: new Date(Date.UTC(year, month, 1)) };
+    }
+    return { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) };
+  }
+
+  private hideContractValue(user: AuthUser): boolean {
+    return user.role === RoleUser.PROJECT_MANAGER || user.role === RoleUser.PRODUKSI;
   }
 
   async findOne(id: string, user: AuthUser) {
@@ -79,6 +108,12 @@ export class ProjectsService {
     }
     if (user.role === RoleUser.PRODUKSI && !project.members.some((m) => m.userId === user.id)) {
       throw new ForbiddenException('Anda bukan anggota proyek ini.');
+    }
+
+    // Sembunyikan nilai kontrak dari PM & Produksi (selain quotation/invoice/payment
+    // yang memang sudah tidak di-include untuk role tersebut).
+    if (this.hideContractValue(user)) {
+      delete (project as Partial<typeof project>).contractValue;
     }
     return project;
   }
