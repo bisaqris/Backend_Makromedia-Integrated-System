@@ -10,6 +10,7 @@ import {
 } from '../../common/documents/document-preview';
 import { getSkipTake, createPaginatedResponse } from '../../common/pagination/pagination.helper';
 import { assertProjectEditable } from '../../common/services/project-status.util';
+import { periodFactor } from '../../common/documents/period.util';
 import { CreateQuotationDto, UpdateQuotationDto } from './dto/quotation.dto';
 import { QueryQuotationDto } from './dto/query-quotation.dto';
 
@@ -100,7 +101,7 @@ export class QuotationsService {
     if (!q) throw new NotFoundException('Quotation tidak ditemukan.');
 
     const company = this.config.get<CompanyConfig>('company')!;
-    const discountAmount = new Prisma.Decimal(q.subtotal)
+    const discountFromPercent = new Prisma.Decimal(q.subtotal)
       .mul(new Prisma.Decimal(q.discountPercent).div(100));
 
     return {
@@ -117,7 +118,9 @@ export class QuotationsService {
       summary: {
         subtotal: q.subtotal,
         discountPercent: q.discountPercent,
-        discountAmount,
+        discountFromPercent, // nilai diskon hasil persentase
+        discountAmount: q.discountAmount, // diskon nominal
+        discountTotal: discountFromPercent.add(new Prisma.Decimal(q.discountAmount)),
         taxAmount: q.taxAmount,
         totalValue: q.totalValue,
       },
@@ -128,11 +131,12 @@ export class QuotationsService {
     await assertProjectEditable(this.prisma, dto.projectId);
     const items = dto.items.map((i) => ({
       ...i, frequency: i.frequency ?? 1,
-      subTotal: new Prisma.Decimal(i.unitPrice).mul(i.quantity).mul(i.frequency ?? 1),
+      subTotal: new Prisma.Decimal(i.unitPrice).mul(i.quantity).mul(i.frequency ?? 1).mul(periodFactor(i.period)),
     }));
     const subtotal = items.reduce((sum, i) => sum.add(i.subTotal), new Prisma.Decimal(0));
-    const discount = subtotal.mul(new Prisma.Decimal(dto.discountPercent ?? 0).div(100));
-    const total = subtotal.sub(discount).add(dto.taxAmount ?? 0);
+    const discountFromPercent = subtotal.mul(new Prisma.Decimal(dto.discountPercent ?? 0).div(100));
+    const discountAmount = new Prisma.Decimal(dto.discountAmount ?? 0);
+    const total = subtotal.sub(discountFromPercent).sub(discountAmount).add(dto.taxAmount ?? 0);
 
     return this.prisma.quotation.create({
       data: {
@@ -140,6 +144,7 @@ export class QuotationsService {
         createdById: user.id,
         quotationNumber: dto.quotationNumber,
         discountPercent: dto.discountPercent ?? 0,
+        discountAmount,
         taxAmount: dto.taxAmount ?? 0,
         subtotal, totalValue: total, notes: dto.notes,
         items: { create: items },
@@ -161,6 +166,7 @@ export class QuotationsService {
     }
 
     const discountPercent = dto.discountPercent ?? Number(quotation.discountPercent);
+    const discountAmount = new Prisma.Decimal(dto.discountAmount ?? Number(quotation.discountAmount));
     const taxAmount = dto.taxAmount ?? Number(quotation.taxAmount);
 
     const newItems = dto.items?.map((i) => ({
@@ -170,14 +176,14 @@ export class QuotationsService {
       quantity: i.quantity,
       frequency: i.frequency ?? 1,
       period: i.period,
-      subTotal: new Prisma.Decimal(i.unitPrice).mul(i.quantity).mul(i.frequency ?? 1),
+      subTotal: new Prisma.Decimal(i.unitPrice).mul(i.quantity).mul(i.frequency ?? 1).mul(periodFactor(i.period)),
     }));
 
     const subtotal = newItems
       ? newItems.reduce((sum, i) => sum.add(i.subTotal), new Prisma.Decimal(0))
       : new Prisma.Decimal(quotation.subtotal);
-    const discount = subtotal.mul(new Prisma.Decimal(discountPercent).div(100));
-    const total = subtotal.sub(discount).add(taxAmount);
+    const discountFromPercent = subtotal.mul(new Prisma.Decimal(discountPercent).div(100));
+    const total = subtotal.sub(discountFromPercent).sub(discountAmount).add(taxAmount);
 
     return this.prisma.$transaction(async (tx) => {
       if (newItems) {
@@ -192,6 +198,7 @@ export class QuotationsService {
           ...(dto.quotationNumber !== undefined && { quotationNumber: dto.quotationNumber }),
           ...(dto.notes !== undefined && { notes: dto.notes }),
           discountPercent,
+          discountAmount,
           taxAmount,
           subtotal,
           totalValue: total,
