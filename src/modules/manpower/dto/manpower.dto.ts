@@ -1,7 +1,7 @@
 import {
   IsBoolean, IsDateString, IsEmail, IsEnum, IsIn, IsNumber, IsOptional, IsString, IsUUID, Min, MinLength,
 } from 'class-validator';
-import { Gender, RoleUser } from '@prisma/client';
+import { Gender, ManpowerType, RoleUser } from '@prisma/client';
 
 // Peran karyawan tidak boleh DIREKTUR (sesuai aturan data karyawan).
 const MANPOWER_ROLES: RoleUser[] = [
@@ -15,6 +15,7 @@ export class UpsertManpowerDto {
   @IsOptional() @IsString() position?: string;
   @IsOptional() @IsUUID() positionId?: string;
   @IsOptional() @IsIn(MANPOWER_ROLES) role?: RoleUser;
+  @IsOptional() @IsEnum(ManpowerType) type?: ManpowerType;
   @IsOptional() @IsEmail() email?: string;
   @IsOptional() @IsString() phone?: string;
   @IsOptional() @IsString() skill?: string;

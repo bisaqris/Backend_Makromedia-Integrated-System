@@ -18,6 +18,7 @@ export class ManpowerService {
       deletedAt: null,
       ...(query.employmentStatus && { employmentStatus: query.employmentStatus }),
       ...(query.positionId && { positionId: query.positionId }),
+      ...(query.type && { type: query.type }),
       ...(query.skillId && {
         skills: {
           some: {
