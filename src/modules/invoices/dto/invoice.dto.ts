@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import {
-  IsArray, IsDateString, IsEnum, IsInt, IsNumber, IsOptional, IsString, IsUUID, Min, ValidateNested,
+  IsArray, IsDateString, IsEnum, IsInt, IsNumber, IsOptional, IsString, IsUUID, Max, Min, ValidateNested,
 } from 'class-validator';
 import { StatusInvoice } from '@prisma/client';
 
@@ -22,6 +22,10 @@ export class CreateInvoiceDto {
   @IsOptional() @IsString() notes?: string;
   @IsOptional() @IsNumber() @Min(0) downPayment?: number; // DP / pembayaran sebelumnya
   @IsOptional() @IsString() paymentTermLabel?: string; // label termin (mis. "Termin 1 / DP 50%")
+  @IsOptional() @IsNumber() @Min(0) discountAmount?: number; // diskon nominal (Rp)
+  @IsOptional() @IsNumber() @Min(0) @Max(100) taxPercent?: number; // PPh persen
+  @IsOptional() @IsNumber() @Min(0) taxAmount?: number; // PPh nominal (override; bila kosong dihitung dari taxPercent)
+  @IsOptional() @IsArray() @IsString({ each: true }) termsOfCondition?: string[];
   @IsArray() @ValidateNested({ each: true }) @Type(() => InvoiceItemDto)
   items: InvoiceItemDto[];
 }
@@ -38,6 +42,10 @@ export class UpdateInvoiceDto {
   @IsOptional() @IsString() notes?: string;
   @IsOptional() @IsNumber() @Min(0) downPayment?: number;
   @IsOptional() @IsString() paymentTermLabel?: string;
+  @IsOptional() @IsNumber() @Min(0) discountAmount?: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(100) taxPercent?: number;
+  @IsOptional() @IsNumber() @Min(0) taxAmount?: number;
+  @IsOptional() @IsArray() @IsString({ each: true }) termsOfCondition?: string[];
   // Jika items dikirim, seluruh item diganti (full replace) & amount dihitung ulang.
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => InvoiceItemDto)
   items?: InvoiceItemDto[];
