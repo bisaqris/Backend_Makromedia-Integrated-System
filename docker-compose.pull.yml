@@ -1,0 +1,56 @@
+# ============================================================================
+#  Stack siap-pakai dari image GHCR (TANPA build dari source).
+#  Postgres + API (sinkron skema + objek SQL + seed) -> API di http://localhost:4000
+#
+#  Jalankan:
+#    docker compose -f docker-compose.pull.yml pull
+#    docker compose -f docker-compose.pull.yml up -d
+#
+#  Ganti versi image lewat variabel IMAGE_TAG (default: latest), mis:
+#    IMAGE_TAG=1.2.0 docker compose -f docker-compose.pull.yml up -d
+# ============================================================================
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: makromedia_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: makromedia
+      POSTGRES_PASSWORD: makromedia
+      POSTGRES_DB: makromedia_db
+    ports:
+      - '5433:5432'
+    volumes:
+      - makromedia_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U makromedia -d makromedia_db']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    image: ghcr.io/bisaqris/backend_makromedia-integrated-system:${IMAGE_TAG:-latest}
+    container_name: makromedia_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://makromedia:makromedia@postgres:5432/makromedia_db?schema=public
+      NODE_ENV: development
+      PORT: 4000
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me-please-32chars}
+      JWT_EXPIRES_IN: 1d
+      FRONTEND_URL: http://localhost:3000
+    ports:
+      - '4000:4000'
+    # Sinkronkan skema, terapkan objek SQL, seed, lalu jalankan API.
+    command: >
+      sh -c "pnpm prisma db push --accept-data-loss &&
+             pnpm db:objects &&
+             pnpm db:seed &&
+             node dist/main.js"
+
+volumes:
+  makromedia_pgdata:
