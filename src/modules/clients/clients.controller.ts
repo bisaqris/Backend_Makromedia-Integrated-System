@@ -17,6 +17,7 @@ import {
 } from '../../common/swagger/api-response.schema';
 import { ClientsService } from './clients.service';
 import { UpsertClientDto } from './dto/client.dto';
+import { ImportClientsDto } from './dto/import-clients.dto';
 
 @ApiTags('clients')
 @ApiBearerAuth()
@@ -44,6 +45,14 @@ export class ClientsController {
   @ApiUnauthorizedResponse(UnauthorizedResponse)
   @ApiForbiddenResponse(ForbiddenResponse)
   create(@Body() dto: UpsertClientDto) { return this.svc.create(dto); }
+
+  @Post('import')
+  @Roles('SALES', 'FINANCE', 'DIREKTUR')
+  @ApiOperation({ summary: 'Impor massal data klien (perusahaan di-match/di-buat per nama)' })
+  @ApiCreatedResponse({ description: 'Impor massal berhasil; mengembalikan jumlah yang dibuat.' })
+  @ApiUnauthorizedResponse(UnauthorizedResponse)
+  @ApiForbiddenResponse(ForbiddenResponse)
+  importBulk(@Body() dto: ImportClientsDto) { return this.svc.importBulk(dto); }
 
   @Patch(':id')
   @Roles('SALES', 'FINANCE', 'DIREKTUR')
