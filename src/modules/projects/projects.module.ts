@@ -7,6 +7,9 @@ import { ProjectProgressService } from './project-progress.service';
 import { ProjectProgressController } from './project-progress.controller';
 import { ProjectMembersService } from './project-members.service';
 import { ProjectMembersController } from './project-members.controller';
+import { ProjectAttachmentsService } from './project-attachments.service';
+import { ProjectAttachmentsController } from './project-attachments.controller';
+import { ProjectAccessService } from '../../common/services/project-access.service';
 
 @Module({
   controllers: [
@@ -14,7 +17,15 @@ import { ProjectMembersController } from './project-members.controller';
     ProjectLinksController,
     ProjectProgressController,
     ProjectMembersController,
+    ProjectAttachmentsController,
   ],
-  providers: [ProjectsService, ProjectLinksService, ProjectProgressService, ProjectMembersService],
+  providers: [
+    ProjectsService,
+    ProjectLinksService,
+    ProjectProgressService,
+    ProjectMembersService,
+    ProjectAttachmentsService,
+    ProjectAccessService,
+  ],
 })
 export class ProjectsModule {}
