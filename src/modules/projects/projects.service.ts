@@ -91,6 +91,15 @@ export class ProjectsService {
           include: { createdBy: { select: { id: true, name: true, role: true } } },
         },
         tasks: true,
+        // Lampiran dokumen - metadata saja (tanpa kolom biner `data`), `size` dalam byte.
+        attachments: {
+          select: {
+            id: true, fileName: true, mimeType: true, size: true,
+            uploadedById: true, createdAt: true,
+            uploadedBy: { select: { id: true, name: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+        },
         ...(financialVisible && {
           quotations: { include: { items: true } },
           invoices: { include: { items: true } },
