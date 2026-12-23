@@ -641,3 +641,32 @@ model CompanySetting {
 
   @@map("company_settings")
 }
+
+/// Audit trail analisis AI. Tanpa relasi agar tetap ada setelah data biaya dihapus.
+model ReviewRun {
+  id               String    @id @default(uuid()) @db.Uuid
+  costId           String    @map("cost_id") @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  mode             String    @db.VarChar(10)
+  model            String?   @db.VarChar(120)
+  promptVersion    String    @map("prompt_version") @db.VarChar(40)
+  riskLevel        String    @map("risk_level") @db.VarChar(10)
+  fallbackReason   String?   @map("fallback_reason") @db.VarChar(30)
+  verifierError    String?   @map("verifier_error") @db.VarChar(30)
+  facts            Json
+  findings         Json
+  toolTrace        Json      @map("tool_trace")
+  rawOutput        String?   @map("raw_output")
+  shownOutput      Json      @map("shown_output")
+  inputHash        String    @map("input_hash") @db.VarChar(64)
+  promptTokens     Int       @default(0) @map("prompt_tokens")
+  completionTokens Int       @default(0) @map("completion_tokens")
+  latencyMs        Int       @default(0) @map("latency_ms")
+  decision         String?   @db.VarChar(10)
+  decisionNote     String?   @map("decision_note")
+  decidedAt        DateTime? @map("decided_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([costId], map: "idx_review_run_cost")
+  @@map("review_runs")
+}
