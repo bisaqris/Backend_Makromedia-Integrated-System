@@ -43,3 +43,6 @@ Thumbs.db
 # Markdown (hanya README.md yang di-track)
 *.md
 !README.md
+
+# hasil evaluasi AI
+eval-*.csv
