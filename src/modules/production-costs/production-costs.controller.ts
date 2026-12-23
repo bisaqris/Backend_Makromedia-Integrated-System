@@ -12,6 +12,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { StatusBiaya } from '@prisma/client';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser, AuthUser } from '../../common/decorators/current-user.decorator';
@@ -21,6 +22,8 @@ import {
   UnauthorizedResponse,
 } from '../../common/swagger/api-response.schema';
 import { ProductionCostsService } from './production-costs.service';
+import { CostReviewService } from './cost-review.service';
+import { ReviewAuditService } from './review-audit.service';
 import {
   CreateProductionCostDto, UpdateProductionCostDto, RejectCostDto, CostStatusNoteDto,
 } from './dto/production-cost.dto';
@@ -29,7 +32,11 @@ import {
 @ApiBearerAuth()
 @Controller('production-costs')
 export class ProductionCostsController {
-  constructor(private costs: ProductionCostsService) {}
+  constructor(
+    private costs: ProductionCostsService,
+    private reviews: CostReviewService,
+    private audit: ReviewAuditService,
+  ) {}
 
   // Daftar pengajuan untuk Approval Cost (Direktur) - SDD UC09
   @Get('applications')
@@ -42,6 +49,19 @@ export class ProductionCostsController {
   @ApiForbiddenResponse(ForbiddenResponse)
   applications(@Query('status') status?: StatusBiaya, @Query('search') search?: string) {
     return this.costs.findApplications(status, search);
+  }
+
+  // Analisis pendukung keputusan; tidak mengubah status pengajuan.
+  @Get(':id/review')
+  @Roles('DIREKTUR')
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  @ApiOperation({ summary: 'Analisis risiko + ringkasan AI untuk satu pengajuan (DIREKTUR)' })
+  @ApiOkResponse({ description: 'Analisis berhasil dibuat.' })
+  @ApiUnauthorizedResponse(UnauthorizedResponse)
+  @ApiForbiddenResponse(ForbiddenResponse)
+  @ApiNotFoundResponse(NotFoundResponse)
+  review(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
+    return this.reviews.review(id, user.id);
   }
 
   @Get('project/:projectId')
@@ -101,12 +121,14 @@ export class ProductionCostsController {
   @ApiUnauthorizedResponse(UnauthorizedResponse)
   @ApiForbiddenResponse(ForbiddenResponse)
   @ApiNotFoundResponse(NotFoundResponse)
-  approve(
+  async approve(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthUser,
     @Body() dto: CostStatusNoteDto,
   ) {
-    return this.costs.approve(id, user, dto.note);
+    const result = await this.costs.approve(id, user, dto.note);
+    await this.audit.recordDecision(id, user.id, 'APPROVED', dto.note);
+    return result;
   }
 
   @Patch(':id/reject')
@@ -116,12 +138,14 @@ export class ProductionCostsController {
   @ApiUnauthorizedResponse(UnauthorizedResponse)
   @ApiForbiddenResponse(ForbiddenResponse)
   @ApiNotFoundResponse(NotFoundResponse)
-  reject(
+  async reject(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RejectCostDto,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.costs.reject(id, dto, user);
+    const result = await this.costs.reject(id, dto, user);
+    await this.audit.recordDecision(id, user.id, 'REJECTED', dto.rejectionNote);
+    return result;
   }
 
   @Delete(':id')

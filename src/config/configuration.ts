@@ -16,6 +16,17 @@ export default () => ({
       .map((o) => o.trim())
       .filter(Boolean),
   },
+  // Ringkasan AI pada review biaya (opsional). API kompatibel OpenAI Chat Completions.
+  ai: {
+    baseUrl: (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, ''),
+    apiKey: process.env.AI_API_KEY ?? '',
+    model: process.env.AI_MODEL ?? '',
+    // Harus di bawah timeout klien mobile (15 detik).
+    timeoutMs: parseInt(process.env.AI_TIMEOUT_MS || '10000', 10),
+    // Tool calling di balik flag; default mati.
+    agentEnabled: process.env.AI_AGENT_ENABLED === 'true',
+    agentTimeoutMs: parseInt(process.env.AI_AGENT_TIMEOUT_MS || '45000', 10),
+  },
   // Identitas perusahaan penerbit (dipakai sebagai header pada preview quotation/invoice).
   company: {
     name: process.env.COMPANY_NAME ?? 'Makromedia',
